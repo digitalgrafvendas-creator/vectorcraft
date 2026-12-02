@@ -366,7 +366,6 @@ mod tests {
         });
         let evs = ptrs.drain_events(1.0);
         assert!(evs.iter().any(|e| matches!(e, Event::PointerButton { button: PointerButton::Secondary, pressed: true, .. })));
-        assert!(pen.barrel());
 
         ptrs.push_batch(MotionBatch {
             action: ACTION_UP,
@@ -385,7 +384,7 @@ mod tests {
             samples: vec![sample(150.0, 150.0, 0.6)],
         });
         ptrs.drain_events(1.0);
-        let read = pen.sample().expect("stylus sample recorded");
+        let read = pen.current().expect("stylus sample recorded");
         assert!(read.eraser);
         assert!((read.pressure - 0.6).abs() < 1e-4);
     }

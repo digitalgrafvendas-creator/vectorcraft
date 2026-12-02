@@ -41,7 +41,9 @@ jobs:
         uses: Swatinem/rust-cache@v2
 
       - name: Install cargo-ndk
-        uses: taiki-e/install-action@cargo-ndk
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-ndk
 
       - name: Ensure Android SDK platform 35, build-tools 35.0.0, and NDK
         run: |

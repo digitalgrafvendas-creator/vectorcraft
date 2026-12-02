@@ -125,11 +125,12 @@ pub fn run_android(android_app: AndroidApp) -> Result<(), String> {
             })
             .i18n(vectorcraft_ui_egui::i18n::shared())
             .files(Arc::clone(&files) as Arc<dyn craft::host::Files>)
-            .install(ctx);
-            let _ = host;
+            .build();
+            host.clone().install(ctx);
 
             let services = build_services(files, pen, recovery_dir);
             let mut app = VectorcraftApp::new(Session::new(), services);
+            app.host = Arc::new(host);
             app.set_touch_screen(true);
             app.adopt_context(ctx);
             Ok(Box::new(AndroidShell { app, hub: Arc::clone(&hub), ime_open: false }))

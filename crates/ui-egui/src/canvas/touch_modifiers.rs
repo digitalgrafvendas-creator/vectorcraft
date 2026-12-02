@@ -8,7 +8,6 @@ use craft::ui::canvas::CanvasSpace;
 use craft::ui::contract::overlay::Overlay;
 use craft::ui::contract::{Bind, Show as _, ShowContainer as _};
 use craft::ui::popover::Popover;
-use craft::ui::runtime::env::Env;
 use egui::{Color32, CornerRadius, Event, Key, Modifiers, Pos2, Rect, Sense, Stroke, StrokeKind, Ui, Vec2, vec2};
 use serde_json::json;
 
@@ -194,7 +193,7 @@ struct PillColors {
 
 fn pill_colors(ui: &Ui, app: &VectorcraftApp, alpha: f32) -> PillColors {
     let dark = matches!(app.ui.brightness, Brightness::Dark | Brightness::MediumDark);
-    let accent = Env::of(ui).tokens.color.accent.fill;
+    let accent = ui.visuals().selection.bg_fill;
     let fade = |c: Color32| c.linear_multiply(alpha);
     if dark {
         PillColors {
