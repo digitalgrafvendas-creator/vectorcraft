@@ -719,6 +719,9 @@ pub struct UiState {
     /// returns to from the Selection tool ([`crate::touch::toggle_mode`]). Not saved.
     #[serde(skip)]
     pub touch_drawing_tool: Option<String>,
+    /// Floating tactile touch modifier HUD (`SHIFT`, `ALT`, `CTRL`, `SPACE`, `UNDO`, `REDO`, `ESC`). Not saved.
+    #[serde(skip)]
+    pub touch_mods: crate::canvas::touch_modifiers::TouchModifiersState,
     pub status: String,
     /// How many times [`crate::VectorcraftApp::status`] has set `status`, so that work finishing
     /// later can tell whether the line it started with is still the latest one. Not saved.
@@ -1523,6 +1526,7 @@ impl Default for UiState {
             answering_control: false,
             group_tool: vectorcraft_tools::TOOL_GROUPS.iter().map(|g| g[0].id.to_string()).collect(),
             touch_drawing_tool: None,
+            touch_mods: Default::default(),
             status: String::new(),
             status_sets: 0,
             replace_font_warning: None,

@@ -411,6 +411,7 @@ impl VectorcraftApp {
             screen: self.screen_frame(),
             artboard: self.view().map_or(0, |v| v.artboard),
             precise: self.precise_cursors(),
+            touch_hit_boost: self.is_touch_mode(),
         }
     }
 

@@ -167,7 +167,29 @@ const SIZES: &[u8] = br#"{
         "size.page.link": 24
     },
     "comfortable": {
-        "size.icon.lg": 26
+        "size.control.sm": 30,
+        "size.control.md": 36,
+        "size.button": 36,
+        "size.icon.glyph_md": 18,
+        "size.icon.lg": 28,
+        "size.rail.width": 48,
+        "size.rail.button": 40,
+        "size.panel_header": 40,
+        "size.bar.tab": 42,
+        "size.bar.tab_large": 48,
+        "size.dialog.button": 84,
+        "size.dialog.button_height": 38,
+        "size.row.menu": 38,
+        "size.handle.sm": 9,
+        "size.handle.md": 12,
+        "size.handle.ring": 18,
+        "size.hit.slop": 10,
+        "size.hit.target": 16,
+        "space.pad.regular": 12,
+        "space.gap.row": 7,
+        "radius.control": 6,
+        "radius.surface": 10,
+        "radius.window": 12
     },
     "compact": {
         "size.control.md": 26,

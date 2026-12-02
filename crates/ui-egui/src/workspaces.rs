@@ -329,6 +329,7 @@ pub fn sync_touch_workspace(app: &mut VectorcraftApp, touch_screen: bool) {
             }
             // Touch is built in, so the switch finds it.
             let _ = switch(app, TOUCH);
+            app.ui.touch_mods.visible = true;
         }
     } else if app.ui.touch_workspace_restore.is_some() && is_current(&app.ui, TOUCH) {
         let back = app.ui.touch_workspace_restore.take().filter(|n| find(&app.ui, n).is_some()).unwrap_or_else(|| ESSENTIALS.to_string());

@@ -44,6 +44,7 @@ pub(crate) mod selection;
 mod selection_widgets;
 pub(crate) mod task_bar;
 mod tool_adapter;
+pub(crate) mod touch_modifiers;
 mod widgets;
 
 pub use cursor::{HOVER_STILL_SECS, STILL_SECS, ViewKey};
@@ -373,6 +374,7 @@ fn show_body(
             alternates_bar::alternates_bar(app, ui, space, task_bar);
             crate::free_transform::show(app, ui, space);
             crate::dialogs::dimension::floating(app, ui, space.view.rect);
+            touch_modifiers::show(app, ui, space, dragging);
         }
         let editing = app.session.tool_wants_text();
         let editor = crate::type_editing::show(app, ui);

@@ -434,6 +434,7 @@ fn run_ui_part4(app: &mut VectorcraftApp, id: &str, _p: &Value) -> Option<Result
         "view.artboards" => flag(&mut app.ui.view.artboards),
         "view.template" => flag(&mut app.ui.view.templates),
         "view.rulers" => flag(&mut app.ui.view.rulers),
+        "view.touchModifiers" => flag(&mut app.ui.touch_mods.visible),
         "view.videoRulers" => {
             let v = &mut app.ui.view;
             let show = !(v.video_rulers && v.rulers);

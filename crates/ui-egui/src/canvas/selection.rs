@@ -131,13 +131,20 @@ pub(super) fn outline_revision(paths: &[BezPath], key: Option<&BezPath>, extra: 
 
 /// The Path Options the anchors layer draws with: Selection & Anchor Display › Size (1–7, one point per step) and
 /// Handles. One builder, so every overlay reads the preference the same way.
-#[allow(clippy::field_reassign_with_default)] // `PathOptionsSettings` is non-exhaustive: no struct literal outside its crate
 pub(super) fn path_options(prefs: &Prefs) -> PathOptionsSettings {
+    path_options_for(prefs, false)
+}
+
+/// [`path_options`] scaled up for finger/stylus precision when `touch_mode` is active.
+#[allow(clippy::field_reassign_with_default)] // `PathOptionsSettings` is non-exhaustive: no struct literal outside its crate
+pub(super) fn path_options_for(prefs: &Prefs, touch_mode: bool) -> PathOptionsSettings {
     let mut options = PathOptionsSettings::default();
-    options.anchor_size = Some(ANCHOR_AT_DEFAULT_SIZE + grow(prefs));
+    let boost = if touch_mode { 4.0 } else { 0.0 };
+    options.anchor_size = Some(ANCHOR_AT_DEFAULT_SIZE + grow(prefs) + boost);
     options.handles = match prefs.handle_style.as_str() {
         "hollow" => HandleStyle::Hollow,
         "large" => HandleStyle::Large,
+        _ if touch_mode => HandleStyle::Large,
         _ => HandleStyle::Solid,
     };
     options
@@ -282,7 +289,7 @@ pub(super) fn anchors(app: &VectorcraftApp, st: &DocState, tool: &str, tool_poin
         shown: if curvature { AnchorsShown::Curvature } else { AnchorsShown::All },
         handles: if prefs.show_handles_multiple_anchors { HandlesShown::Selected } else { HandlesShown::OneAnchor },
         segment_mark: SegmentMark::Line,
-        options: path_options(prefs),
+        options: path_options_for(prefs, app.is_touch_mode()),
     };
     if hidden(app) || too_big(app, st) || (curvature && tool_points) {
         return out;
@@ -798,7 +805,7 @@ fn view_key(app: &VectorcraftApp, st: &DocState, tool: &str, tool_points: bool) 
     let hides = ViewHides::of(app);
     (st.uid, hides.templates, hides.guides, hidden(app), tool, tool_points).hash(&mut h);
     let prefs = &app.session.prefs;
-    (prefs.anchor_size, prefs.show_handles_multiple_anchors, prefs.handle_style.as_str()).hash(&mut h);
+    (prefs.anchor_size, prefs.show_handles_multiple_anchors, prefs.handle_style.as_str(), app.is_touch_mode()).hash(&mut h);
     h.finish()
 }
 

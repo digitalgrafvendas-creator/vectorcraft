@@ -41,6 +41,16 @@ pub fn set_pen_seen(seen: bool) {
     PEN_SEEN.with(|p| p.set(seen));
 }
 
+/// What currently drives the pointer (`Mouse`, `Pen`, or `Finger`).
+pub fn source() -> Source {
+    SOURCE.with(Cell::get)
+}
+
+/// Whether tablet/touch ergonomics (larger targets, handles, and hit tolerances) should be active.
+pub fn is_touch_mode(touch_screen: bool, touch_workspace: bool) -> bool {
+    cfg!(target_os = "android") || (touch_screen && touch_workspace) || source() != Source::Mouse
+}
+
 /// A pen has been seen.
 pub fn pen_seen() -> bool {
     PEN_SEEN.with(Cell::get)
@@ -115,5 +125,17 @@ mod tests {
         set_source(Source::Mouse);
         assert!(!finger_navigates_only(), "a mouse still draws");
         set_pen_seen(false);
+    }
+
+    #[test]
+    fn touch_mode_activates_for_touch_workspace_or_non_mouse_source() {
+        set_source(Source::Mouse);
+        assert!(!is_touch_mode(false, false) || cfg!(target_os = "android"));
+        assert!(is_touch_mode(true, true));
+        set_source(Source::Finger);
+        assert!(is_touch_mode(false, false));
+        set_source(Source::Pen);
+        assert!(is_touch_mode(false, false));
+        set_source(Source::Mouse);
     }
 }

@@ -103,7 +103,7 @@ impl VectorcraftApp {
         };
         // PLAN: the hosts (hub-w3) replace `host` with the one they build (files, settings, jobs); every frame installs it through `frame_input`.
         let host = Arc::new(Host::builder(app_info()).i18n(i18n::shared()).build());
-        Self {
+        let mut app = Self {
             session,
             ui: UiState::default(),
             views,
@@ -270,7 +270,7 @@ impl VectorcraftApp {
             ime_marked: None,
             ime_context: Default::default(),
             prefs_changed: false,
-            touch_screen: false,
+            touch_screen: cfg!(target_os = "android"),
             automation_roots: None,
             pending_plugin_install: None,
             pending_profile_open: None,
@@ -284,7 +284,11 @@ impl VectorcraftApp {
             #[cfg(test)]
             fail_next_tool_choice: None,
             held_tool: Vec::new(),
+        };
+        if cfg!(target_os = "android") {
+            crate::workspaces::sync_touch_workspace(&mut app, true);
         }
+        app
     }
 
     /// Answers the control channel whose requests arrive on `rx`.
@@ -388,6 +392,7 @@ impl VectorcraftApp {
             menu.poll(ctx);
         }
         crate::type_editing::keep_layout_text(self, ctx, raw);
+        self.ui.touch_mods.apply_to_raw_input(raw);
     }
 
     /// What the runtime gets before each frame, from `embed::before_input`: the commands the last
@@ -419,7 +424,10 @@ impl VectorcraftApp {
         }
         let native_ppp = self.ui_ctx.as_ref().map_or(1.0, |ctx| ctx.pixels_per_point() / ctx.zoom_factor());
         // The canvas steps through the zoom stops of the current window's display.
-        let root = root_env(&self.session.prefs, native_ppp, self.print_ppi());
+        let mut root = root_env(&self.session.prefs, native_ppp, self.print_ppi());
+        if self.is_touch_mode() {
+            root.density = craft::theme::Size::Comfortable;
+        }
         FrameInput::new(root).commands(menus::model::command_input(self)).host(self.host.clone())
     }
 

@@ -7,7 +7,7 @@
 
 /// VectorCraft as craft-update knows it, with its 128 px icon and accent colour: the update
 /// prompt shows both, and an AppImage's menu entry gets the icon.
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
 pub const UPDATE_APP: craft::update::app::App = craft::update::app::App {
     icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/ai.storyteller.vectorcraft.png")),
     accent: Some([0xe8, 0x57, 0x3f]),
@@ -186,7 +186,7 @@ pub struct VectorcraftApp {
     /// The current context (set by [`Self::adopt_context`]): the dialogs, the overlays and the
     /// window host are read through it.
     ui_ctx: Option<egui::Context>,
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
     pub(crate) updates_rt: updates_ui::Runtime,
     /// The status bar's frame rate ([`frame_rate`]).
     frame_rate: frame_rate::FrameRate,
@@ -371,6 +371,17 @@ pub struct VectorcraftApp {
 }
 
 impl VectorcraftApp {
+    /// Whether the app is currently using tablet/touch ergonomics (larger targets, handles, and hit radii).
+    pub fn is_touch_mode(&self) -> bool {
+        touch::is_touch_mode(self.touch_screen, workspaces::is_current(&self.ui, workspaces::TOUCH))
+    }
+
+    /// Update whether the host reports a touch screen and sync the Touch workspace.
+    pub fn set_touch_screen(&mut self, on: bool) {
+        self.touch_screen = on;
+        workspaces::sync_touch_workspace(self, on);
+    }
+
     /// Whether a layer that takes the keys (a modal dialog, a popup) showed in the last pass, or a
     /// modal dialog opened since: a command or a canvas gesture waits while one does. This includes
     /// job progress, which is a modal layer.

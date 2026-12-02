@@ -1,0 +1,86 @@
+name: Android Tablet APK
+
+on:
+  push:
+    branches: [android-tablet]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-android-tablet:
+    name: Build & Verify Android Tablet APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@v4
+
+      - name: Install host Linux build headers for workspace checks
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config libxkbcommon-dev libwayland-dev libx11-dev libxcb1-dev \
+            libxcursor-dev libxrandr-dev libxi-dev libfontconfig1-dev libfreetype-dev \
+            zip unzip
+
+      - name: Install Rust 1.95.0 toolchain & aarch64-linux-android target
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.95.0"
+          targets: aarch64-linux-android
+          components: clippy, rustfmt
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+
+      - name: Install cargo-ndk
+        uses: taiki-e/install-action@cargo-ndk
+
+      - name: Ensure Android SDK platform 35, build-tools 35.0.0, and NDK
+        run: |
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          SDKMANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "$SDKMANAGER" ]]; then
+            SDKMANAGER="$(find "$SDK" -name sdkmanager -type f | head -n 1)"
+          fi
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018"
+          echo "ANDROID_NDK_HOME=$SDK/ndk/27.2.12479018" >> "$GITHUB_ENV"
+
+      - name: Check layering & UI command catalog parity
+        run: |
+          cargo xtask layers
+          cargo xtask ui-commands --check
+
+      - name: Run Clippy on host & Android target
+        run: |
+          cargo clippy -p vectorcraft-tools -p vectorcraft-engine -p vectorcraft-ui-egui -p vectorcraft-android --lib -- -D warnings
+          cargo ndk -t arm64-v8a --platform 26 clippy -p vectorcraft-android --lib -- -D warnings
+
+      - name: Run unit tests for tablet & Android modules
+        run: |
+          cargo test -p vectorcraft-android --lib
+          cargo test -p vectorcraft-ui-egui --lib -- touch
+          cargo test -p vectorcraft-ui-egui --lib -- theme::tests
+
+      - name: Build, align, sign, and verify ARM64 Tablet APK
+        run: |
+          chmod +x packaging/android/build-apk.sh
+          bash packaging/android/build-apk.sh
+          unzip -l dist/android/vectorcraft-android-tablet-arm64.apk | grep -E "classes.dex|lib/arm64-v8a/libvectorcraft_android.so|AndroidManifest.xml"
+
+      - name: Upload Android Tablet APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: vectorcraft-android-tablet-apk
+          path: dist/android/vectorcraft-android-tablet-arm64.apk
+          if-no-files-found: error

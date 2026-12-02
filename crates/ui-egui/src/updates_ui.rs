@@ -6,21 +6,21 @@ use serde_json::Value;
 use crate::VectorcraftApp;
 
 use craft::ui::dialog::{Alert, HostedAlert};
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
 use craft::update::stack_dialogs::{CheckChoice, UpdateCheckDialog, UpdatePromptDialog};
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
 use craft::update::updater::{Action, Status, Updater};
 
 /// Whether this build checks for, downloads and installs VectorCraft's releases itself. A nightly
 /// does not: ArtCraft Launcher manages its updates, and the updater keeps its records, downloads
 /// and logs in the stable app's folders (`%LOCALAPPDATA%\VectorCraft` on Windows), which the
 /// profile fence refuses.
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
 const fn app_updates_allowed_for(identity: crate::os_window::LaunchIdentity) -> bool {
     crate::os_window::stable_services_for(identity)
 }
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
 pub(crate) struct Runtime {
     /// This build's updater: absent in a nightly, which never checks, downloads or installs.
     updater: Option<Updater>,
@@ -30,7 +30,7 @@ pub(crate) struct Runtime {
     was_modal: bool,
 }
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
 impl Runtime {
     /// The runtime `identity` uses: a nightly keeps no updater at all, so no check, download,
     /// install or record can start from it.
@@ -40,7 +40,7 @@ impl Runtime {
     }
 }
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
 impl Default for Runtime {
     fn default() -> Self {
         Self::for_identity(crate::os_window::identity())
@@ -49,7 +49,7 @@ impl Default for Runtime {
 
 impl VectorcraftApp {
     /// Whether the app asks for a newer release when it starts (off until the desktop app turns it on).
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
     pub fn set_startup_update_check(&mut self, on: bool) {
         self.updates_rt.startup_check = on;
     }
@@ -57,7 +57,7 @@ impl VectorcraftApp {
     /// Starts the install helper of an update that is ready, so it installs once the process has
     /// exited (does nothing when no update is ready). Call it in `on_exit` when the process ends
     /// there, since the app is then never dropped.
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
     pub fn start_pending_update(&mut self) {
         let Some(updater) = self.updates_rt.updater.as_mut() else { return };
         updater.start_pending_update();
@@ -65,7 +65,7 @@ impl VectorcraftApp {
 }
 
 /// The result dialog of a check; its status comes from [`pump`].
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
 fn check_dialog() -> UpdateCheckDialog {
     UpdateCheckDialog::new(env!("CARGO_PKG_VERSION"))
 }
@@ -73,7 +73,7 @@ fn check_dialog() -> UpdateCheckDialog {
 pub(crate) fn check(app: &mut VectorcraftApp) -> Result<Value, String> {
     // PLAN: assumed `VectorcraftApp::dialogs() -> Option<handle>` whose `with(|host: &mut DialogHost| ..)` runs on the host (wg.S1).
     let dialogs = app.dialogs().ok_or("no window")?;
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
     {
         let Some(updater) = app.updates_rt.updater.as_mut() else {
             // A nightly's updates are the Launcher's: say so, rather than offer a stable release
@@ -95,7 +95,7 @@ pub(crate) fn check(app: &mut VectorcraftApp) -> Result<Value, String> {
         });
         updater.check_now();
     }
-    #[cfg(target_arch = "wasm32")]
+    #[cfg(any(target_arch = "wasm32", target_os = "android"))]
     dialogs.with(|h| {
         h.open(HostedAlert::new(Alert::new(
             tl!("VectorCraft Updates").to_string(),
@@ -108,7 +108,7 @@ pub(crate) fn check(app: &mut VectorcraftApp) -> Result<Value, String> {
 /// Before the shell pass: the updater works, and puts its startup prompt on the host, which must
 /// happen before `DialogHost::run`.
 pub(crate) fn tick(app: &mut VectorcraftApp, ctx: &egui::Context) {
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
     {
         // A nightly keeps no updater: nothing here runs, so nothing checks, downloads or installs.
         if app.updates_rt.updater.is_none() {
@@ -131,7 +131,7 @@ pub(crate) fn tick(app: &mut VectorcraftApp, ctx: &egui::Context) {
             _ => {}
         }
     }
-    #[cfg(target_arch = "wasm32")]
+    #[cfg(any(target_arch = "wasm32", target_os = "android"))]
     let _ = (app, ctx);
 }
 
@@ -139,7 +139,7 @@ pub(crate) fn tick(app: &mut VectorcraftApp, ctx: &egui::Context) {
 /// export, file opening, plug-in filter or Image Trace is running, no action is playing, no
 /// dialog (the update's own aside) or file dialog is open, and no tool is in the middle of a drag
 /// or an edit it computes on another thread.
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
 fn safe_to_close(app: &VectorcraftApp) -> bool {
     let session = &app.session;
     // The update's own dialogs would hold the install back forever.
@@ -161,7 +161,7 @@ fn safe_to_close(app: &VectorcraftApp) -> bool {
 /// status but idle (a requested check, and the first start after an update, which reports that it
 /// installed or why it failed), never over the startup prompt; carries out what it answered.
 pub(crate) fn pump(app: &mut VectorcraftApp, ctx: &egui::Context) {
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
     {
         let Some(dialogs) = app.dialogs() else { return };
         let Some(updater) = app.updates_rt.updater.as_mut() else { return };
@@ -198,18 +198,18 @@ pub(crate) fn pump(app: &mut VectorcraftApp, ctx: &egui::Context) {
         }
         app.updates_rt.was_modal = modal;
     }
-    #[cfg(target_arch = "wasm32")]
+    #[cfg(any(target_arch = "wasm32", target_os = "android"))]
     let _ = (app, ctx);
 }
 
 /// Opens the update prompt for a test in another module.
-#[cfg(all(test, not(target_arch = "wasm32")))]
+#[cfg(all(test, not(any(target_arch = "wasm32", target_os = "android"))))]
 pub(crate) fn open_prompt_for_test(app: &mut VectorcraftApp) {
     tests::offer(app);
 }
 
 /// Closes the update prompt and the result dialog for a test in another module.
-#[cfg(all(test, not(target_arch = "wasm32")))]
+#[cfg(all(test, not(any(target_arch = "wasm32", target_os = "android"))))]
 pub(crate) fn close_dialogs_for_test(app: &mut VectorcraftApp) {
     app.updates_rt.updater = Some(tests::isolated_updater(env!("CARGO_PKG_VERSION"), "closed"));
     // The dialogs are the host's: a new updater does not take them down.
@@ -229,13 +229,13 @@ mod tests {
     use vectorcraft_tools::{PointerEvent, PointerKind};
 
     /// The folder that holds `name`'s update records.
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
     fn update_root(name: &str) -> std::path::PathBuf {
         std::env::temp_dir().join(format!("vectorcraft-updates-{}-{name}", std::process::id()))
     }
 
     /// An updater that reads its records and the launcher's pins only under [`update_root`].
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
     pub(super) fn isolated_updater(version: &str, name: &str) -> Updater {
         let root = update_root(name);
         Updater::new(&crate::UPDATE_APP, version)
@@ -244,7 +244,7 @@ mod tests {
             .with_pins_path(root.join("pins.json"))
     }
 
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
     pub(super) fn offer(app: &mut VectorcraftApp) {
         let mut updater = isolated_updater(env!("CARGO_PKG_VERSION"), "prompt");
         offer_and_wait(&mut updater, release_99());
@@ -252,7 +252,7 @@ mod tests {
     }
 
     /// The release the tests offer.
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
     fn release_99() -> craft::update::Release {
         craft::update::Release {
             tag: "v99.0.0".into(),
@@ -269,7 +269,7 @@ mod tests {
     /// request, so each immediate one is followed by a tick until the prompt opens. The updater
     /// must not have kept another context, which its thread would ask instead. A copy the
     /// launcher manages ignores the offer and fails the test.
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
     fn offer_and_wait(updater: &mut Updater, release: craft::update::Release) {
         let ctx = crate::testing::ui_context();
         updater.tick(&ctx);
@@ -286,7 +286,7 @@ mod tests {
     }
 
     /// An app with one saved document holding a selected rectangle.
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
     fn app_with_saved_object() -> VectorcraftApp {
         let services = crate::Services { write: Some(Box::new(|_: &str, _: &[u8]| Ok(()))), ..Default::default() };
         let mut app = VectorcraftApp::new(Session::new(), services);
@@ -300,7 +300,7 @@ mod tests {
     /// A nightly keeps no updater: its check points at ArtCraft Launcher, and no frame or exit
     /// hook starts a check, a download or an install.
     #[test]
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
     fn a_nightly_never_checks_downloads_or_installs_an_update() {
         use crate::os_window::LaunchIdentity;
         assert!(app_updates_allowed_for(LaunchIdentity::Stable));
@@ -327,7 +327,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
     fn unsaved_changes_dialogs_and_running_work_hold_an_update_back() {
         use craft::ui::dialog::{Alert, HostedAlert};
 
@@ -390,7 +390,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
     fn a_gesture_or_a_tools_edit_holds_an_update_back() {
         let mut app = app_with_saved_object();
         let view = app.view_info();

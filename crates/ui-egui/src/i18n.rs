@@ -255,7 +255,7 @@ pub fn t(s: &str) -> &str {
 
 /// The words of the native Replace question that a Save panel asks over an existing file, in the
 /// current language.
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
 pub fn replace_words() -> craft::dialogs::service::ReplaceWords {
     craft::dialogs::service::ReplaceWords {
         title: t("Replace").to_string(),

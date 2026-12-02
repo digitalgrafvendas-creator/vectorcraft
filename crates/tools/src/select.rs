@@ -782,13 +782,13 @@ pub(crate) const ROTATE_ZONE: f64 = 18.0;
 /// the Selection tool's rotate zone does: the box's centre. None on a handle, on the corner itself
 /// or away from every corner.
 pub(crate) fn rotate_zone(cx: &ToolContext, b: &OrientedBox, p: Point) -> Option<Point> {
-    let (tol, lp) = (cx.tol(5.0), b.to_local(p));
+    let (tol, lp) = (cx.tol(5.0).max(cx.point_tol()), b.to_local(p));
     (hit_handle(b.rect, lp, tol).is_none() && in_rotate_zone(b.rect, lp, tol, cx.tol(ROTATE_ZONE)).is_some()).then(|| b.center())
 }
 
 /// The bounding-box handle or rotate zone under `p`.
 fn box_hit(cx: &ToolContext, b: &OrientedBox, p: Point) -> Option<BoxHit> {
-    let (tol, lp) = (cx.tol(5.0), b.to_local(p));
+    let (tol, lp) = (cx.tol(5.0).max(cx.point_tol()), b.to_local(p));
     if let Some(h) = hit_handle(b.rect, lp, tol) {
         return Some(BoxHit::Handle(h));
     }

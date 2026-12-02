@@ -29,6 +29,7 @@ pub(crate) struct HoverKey {
     show_handles_multiple_anchors: bool,
     /// [`Session::behind_armed`].
     behind_armed: bool,
+    touch_hit_boost: bool,
 }
 
 /// The tool whose radius is General › Corner Radius.
@@ -66,6 +67,9 @@ pub struct ViewInfo {
     /// Precise cursors in this call: the canvas's `CanvasSpace::precise`, the preference toggled by
     /// Caps Lock. The one source for the tools' crosshair and for hiding the brush tip.
     pub precise: bool,
+    /// Tablet/touch hit-tolerance boost: enlarges selection/snap/handle hit radii when using finger
+    /// or stylus on a touch screen.
+    pub touch_hit_boost: bool,
 }
 
 impl Default for ViewInfo {
@@ -86,6 +90,7 @@ impl Default for ViewInfo {
             screen: None,
             artboard: 0,
             precise: false,
+            touch_hit_boost: false,
         }
     }
 }
@@ -347,7 +352,7 @@ impl Session {
     /// else the one [`Self::lent_tool_id`] names.
     fn hovered_lent(&self, mods: &Mods) -> Option<&'static str> {
         match self.hover_lent {
-            Some((key, lent)) if key == self.hover_key(mods) => lent,
+            Some((key, lent)) if key == self.hover_key(mods, key.touch_hit_boost) => lent,
             _ => self.lent_tool_id(mods),
         }
     }
@@ -355,7 +360,7 @@ impl Session {
     /// What a hover's lend decision holds for: the active document's state (its uid and revision,
     /// which moves with the selection), the active tool, the keys, the selection tools chosen last
     /// and the preferences a press's hit test reads.
-    fn hover_key(&self, mods: &Mods) -> HoverKey {
+    fn hover_key(&self, mods: &Mods, touch_hit_boost: bool) -> HoverKey {
         let p = &self.prefs;
         HoverKey {
             doc: self.active().map(|d| (d.uid, d.revision)),
@@ -371,6 +376,7 @@ impl Session {
             type_glyph_bounds: p.type_glyph_bounds,
             show_handles_multiple_anchors: p.show_handles_multiple_anchors,
             behind_armed: self.behind_armed(),
+            touch_hit_boost,
         }
     }
 
@@ -401,7 +407,7 @@ impl Session {
             Some(p) => self.lent_tool_at(p, mods, view),
             None => self.lent_tool_id(mods),
         };
-        let key = self.hover_key(mods);
+        let key = self.hover_key(mods, view.touch_hit_boost);
         self.hover_lent = lends.then_some((key, lent));
         lent.unwrap_or(self.tool.id())
     }
@@ -641,13 +647,13 @@ impl Session {
             slices_hidden: self.menu.slices_hidden,
             slices_locked: self.menu.slices_locked,
             auto_add_delete: !self.prefs.disable_auto_add_delete,
-            selection_tolerance: self.prefs.selection_tolerance,
+            selection_tolerance: if view.touch_hit_boost { self.prefs.selection_tolerance.max(14.0) } else { self.prefs.selection_tolerance },
             marquee_mode: match self.prefs.marquee_selection.as_str() {
                 "enclosed" => vectorcraft_tools::MarqueeMode::Enclosed,
                 "directional" => vectorcraft_tools::MarqueeMode::Directional,
                 _ => vectorcraft_tools::MarqueeMode::Touching,
             },
-            anchor_size: self.prefs.anchor_size,
+            anchor_size: if view.touch_hit_boost { self.prefs.anchor_size.saturating_add(3).clamp(1, 7) } else { self.prefs.anchor_size },
             path_only: self.prefs.object_selection_by_path_only,
             type_path_only: self.prefs.type_selection_by_path_only,
             double_click_isolate: self.prefs.double_click_to_isolate,
@@ -655,7 +661,7 @@ impl Session {
             select_behind: self.prefs.ctrl_click_selects_behind,
             behind_armed: self.behind_armed(),
             highlight_anchors: self.prefs.highlight_anchors_on_hover,
-            snap_tolerance: self.prefs.snap_to_point_tolerance,
+            snap_tolerance: if view.touch_hit_boost { self.prefs.snap_to_point_tolerance.max(12.0) } else { self.prefs.snap_to_point_tolerance },
             handles_multiple: self.prefs.show_handles_multiple_anchors,
             corner_widget_max_angle: self.prefs.hide_corner_widget_above,
             move_locked_with_artboard: self.prefs.move_locked_with_artboard,
@@ -671,7 +677,7 @@ impl Session {
             spacing_guides: self.prefs.spacing_guides,
             distance_guides: self.prefs.distance_guides,
             snap_to_last_location: self.prefs.snap_to_last_location,
-            snapping_tolerance: self.prefs.snapping_tolerance,
+            snapping_tolerance: if view.touch_hit_boost { self.prefs.snapping_tolerance.max(12.0) } else { self.prefs.snapping_tolerance },
             construction_angles: if self.prefs.construction_guides {
                 vectorcraft_tools::guides::construction_angles(&self.prefs.construction_angles)
             } else {
@@ -1500,7 +1506,7 @@ impl Session {
         // Cmd pressed once a drag is under way lends nothing, so the tool keeps its pointer.
         let lends = mods.cmd && self.lender.is_none() && !self.tool_editing() && !self.pointer_held;
         let lent = if lends { self.lent_tool_at(p, &mods, view) } else { None };
-        let key = self.hover_key(&mods);
+        let key = self.hover_key(&mods, view.touch_hit_boost);
         self.hover_lent = lends.then_some((key, lent));
         match lent {
             Some(id) => {

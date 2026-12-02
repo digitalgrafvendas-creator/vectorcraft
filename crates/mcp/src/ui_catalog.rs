@@ -522,6 +522,7 @@ pub const UI_COMMANDS: &[(&str, &str, &str, &str)] = &[
         "{} template layers left off the canvas (Show Template draws them again, dimmed as before) → shown",
     ),
     ("view.rulers", "Show Rulers", "Cmd+R", "{}"),
+    ("view.touchModifiers", "Show Touch Modifiers", "", "{}"),
     (
         "view.videoRulers",
         "Show Video Rulers",

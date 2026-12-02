@@ -1,0 +1,31 @@
+[package]
+name = "vectorcraft-android"
+description = "VectorCraft native Android tablet shell (eframe wgpu Vulkan/GLES, S Pen stylus, SAF)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[lib]
+name = "vectorcraft_android"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+vectorcraft-engine = { workspace = true, features = ["bundled-fonts", "heif"] }
+vectorcraft-ui-egui = { workspace = true }
+vectorcraft-format = { workspace = true }
+vectorcraft-text = { workspace = true }
+craft = { workspace = true, features = ["ui", "keymap", "automation", "platform", "window"] }
+egui = { workspace = true }
+egui_extras = { workspace = true }
+serde_json = { workspace = true }
+log = { workspace = true }
+
+[target.'cfg(target_os = "android")'.dependencies]
+eframe = { workspace = true, default-features = false, features = ["default_fonts", "wgpu", "android-native-activity"] }
+winit = { version = "0.30", default-features = false, features = ["android-native-activity", "rwh_06"] }
+jni = { version = "0.21", default-features = false }
+android_logger = "0.15"

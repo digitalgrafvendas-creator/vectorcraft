@@ -17,7 +17,7 @@ mod open;
 mod read_only_save;
 pub(crate) mod save;
 
-#[cfg(test)]
+#[cfg(all(test, not(any(target_arch = "wasm32", target_os = "android"))))]
 mod tests_read_only_save;
 
 pub use export::{EXPORT_CANCELLED, cancel_exports, export, export_for_screens, export_pdf, hide_exports, reveal, save_command_output};

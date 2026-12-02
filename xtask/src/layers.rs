@@ -67,6 +67,7 @@ pub const TABLE: &[(&str, Class)] = &[
     ("apischema", Class::Standalone),
     ("plugin-worker", Class::Exempt),
     ("thumbnail-handler", Class::Exempt),
+    ("android", Class::Exempt),
 ];
 
 /// Explicit orderings *within* a layer (earlier may be used by later).
