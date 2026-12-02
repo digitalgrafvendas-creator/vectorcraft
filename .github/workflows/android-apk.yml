@@ -65,8 +65,8 @@ jobs:
 
       - name: Run Clippy on host & Android target
         run: |
-          cargo clippy -p vectorcraft-tools -p vectorcraft-engine -p vectorcraft-ui-egui -p vectorcraft-android --lib -- -D warnings
-          cargo ndk -t arm64-v8a --platform 26 clippy -p vectorcraft-android --lib -- -D warnings
+          cargo clippy --no-deps -p vectorcraft-tools -p vectorcraft-engine -p vectorcraft-ui-egui -p vectorcraft-android --lib -- -D warnings
+          cargo ndk -t arm64-v8a --platform 26 clippy --no-deps -p vectorcraft-android --lib -- -D warnings
 
       - name: Run unit tests for tablet & Android modules
         run: |
